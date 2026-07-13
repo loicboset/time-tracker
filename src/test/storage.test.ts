@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import storage, { STORAGE_KEY, type StorageSchema } from '@/lib/storage';
 
 const mockData: StorageSchema = {
-  sessions: [
-    { preset: 'pomodoro', elapsedTime: 1500, status: 'running' },
-    { preset: 'focus', elapsedTime: 3000, status: 'stopped' },
-  ],
+  currentSession: {
+    preset: 'pomodoro',
+    remainingSeconds: 1500,
+    status: 'running',
+  },
 };
 
 describe('storage', () => {
@@ -13,91 +14,70 @@ describe('storage', () => {
     window.localStorage.clear();
   });
 
-  it('returns null when no data in localStorage', () => {
-    const result = storage.getTimerState();
-    expect(result).toBeNull();
+  it('returns null when no timer state has been stored', () => {
+    expect(storage.getTimerState()).toBeNull();
   });
 
-  it('returns the correct data when data is present in localStorage', () => {
+  it('returns valid timer state', () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(mockData));
 
-    const result = storage.getTimerState();
-    expect(result).toEqual(mockData);
+    expect(storage.getTimerState()).toEqual(mockData);
   });
 
-  it('fail gracefully when data in localStorage is invalid JSON', () => {
+  it('returns null when the stored value is invalid JSON', () => {
     window.localStorage.setItem(STORAGE_KEY, 'invalid JSON');
 
-    const result = storage.getTimerState();
-    expect(result).toBeNull();
+    expect(storage.getTimerState()).toBeNull();
   });
 
-  it('saves the correct data to localStorage', () => {
+  it('saves timer state', () => {
     storage.setTimerState(mockData);
 
-    const storedData = window.localStorage.getItem(STORAGE_KEY);
-    expect(storedData).toEqual(JSON.stringify(mockData));
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      JSON.stringify(mockData),
+    );
   });
 
-  it('overwrites existing data in localStorage', () => {
-    const newData: StorageSchema = {
-      sessions: [{ preset: 'adhd', elapsedTime: 300, status: 'paused' }],
-    };
+  it('migrates the last valid session from the previous storage shape', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        sessions: [
+          { preset: 'focus', elapsedTime: -1, status: 'paused' },
+          { preset: 'adhd', elapsedTime: 600, status: 'running' },
+        ],
+      }),
+    );
 
-    storage.setTimerState(mockData);
-    const storedDataBefore = window.localStorage.getItem(STORAGE_KEY);
-    expect(storedDataBefore).toEqual(JSON.stringify(mockData));
-
-    storage.setTimerState(newData);
-    const storedData = window.localStorage.getItem(STORAGE_KEY);
-    expect(storedData).toEqual(JSON.stringify(newData));
+    expect(storage.getTimerState()).toEqual({
+      currentSession: {
+        preset: 'adhd',
+        remainingSeconds: 600,
+        status: 'running',
+      },
+    });
   });
 
-  it('handles schema validation correctly', () => {
-    const validSessionA = {
-      preset: 'pomodoro',
-      elapsedTime: 1500,
-      status: 'running',
-    };
-    const invalidSessionA = {
-      preset: 'focus',
-      elapsedTime: 3000,
-      status: 'invalidStatus',
-    };
-    const invalidSessionB = {
-      preset: 'focus',
-      elapsedTime: 3000,
-      statu: 'running',
-    };
-    const invalidSessionC = {
-      elapsedTime: 3000,
-      statu: 'running',
-    };
-    const invalidSessionD = {
-      elapsedTime: -3000,
-      statu: 'running',
-    };
-    const validSessionB = {
-      preset: 'focus',
-      elapsedTime: 100,
-      status: 'paused',
-    };
-    const invalidData = {
-      sessions: [
-        validSessionA,
-        invalidSessionA,
-        invalidSessionB,
-        invalidSessionC,
-        invalidSessionD,
-        validSessionB,
-      ],
-    };
-
+  it.each([
+    {},
+    { currentSession: null },
+    {
+      currentSession: {
+        preset: 'focus',
+        remainingSeconds: -1,
+        status: 'paused',
+      },
+    },
+    {
+      currentSession: {
+        preset: 'focus',
+        remainingSeconds: 100,
+        status: 'invalid-status',
+      },
+    },
+  ])('returns null for invalid timer state', (invalidData) => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(invalidData));
 
-    const result = storage.getTimerState();
-    expect(result).toStrictEqual({
-      sessions: [validSessionA, validSessionB],
-    });
+    expect(storage.getTimerState()).toBeNull();
   });
 });

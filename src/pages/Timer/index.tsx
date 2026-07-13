@@ -8,21 +8,27 @@ import {
 import Clock from './Clock';
 import Controls from './Controls';
 import Presets from './Presets';
-import { useTimerStore } from './store';
+import { saveTimerState, useTimerStore } from './store';
 
 const Timer = () => {
-  const isRunning = useTimerStore((state) => state.isRunning);
+  const isRunning = useTimerStore((state) => state.currentSession.status === 'running');
   const tick = useTimerStore((state) => state.tick);
 
   useEffect(() => {
-    if (!isRunning) {
-      return undefined;
-    }
+    if (!isRunning) return;
 
     const interval = window.setInterval(tick, 1000);
 
     return () => window.clearInterval(interval);
   }, [isRunning, tick]);
+
+  useEffect(() => {
+    if (!isRunning) return;
+
+    const interval = window.setInterval(saveTimerState, 5000);
+
+    return () => window.clearInterval(interval);
+  }, [isRunning]);
 
   return (
     <div className="flex justify-center px-4 py-10">

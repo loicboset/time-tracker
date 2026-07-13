@@ -1,27 +1,48 @@
-type SessionStatus = 'running' | 'paused' | 'stopped';
-
-type Session = {
+export type StoredTimerSession = {
   preset: string;
-  elapsedTime: number;
-  status: SessionStatus;
+  remainingSeconds: number;
+  status: 'running' | 'paused' | 'stopped';
 };
 
 export type StorageSchema = {
-  sessions: Session[];
+  currentSession: StoredTimerSession;
+};
+
+type LegacyStoredTimerSession = {
+  preset: string;
+  elapsedTime: number;
+  status: StoredTimerSession['status'];
 };
 
 export const STORAGE_KEY = 'time-tracker-storage';
 
-const isSessionStatus = (value: unknown): value is SessionStatus =>
+const isSessionStatus = (
+  value: unknown,
+): value is StoredTimerSession['status'] =>
   value === 'running' || value === 'paused' || value === 'stopped';
 
-const isSession = (value: unknown): value is Session =>
+const isValidDuration = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+const isStoredTimerSession = (value: unknown): value is StoredTimerSession =>
+  typeof value === 'object' &&
+  value !== null &&
+  'preset' in value &&
+  typeof value.preset === 'string' &&
+  'remainingSeconds' in value &&
+  isValidDuration(value.remainingSeconds) &&
+  'status' in value &&
+  isSessionStatus(value.status);
+
+const isLegacyStoredTimerSession = (
+  value: unknown,
+): value is LegacyStoredTimerSession =>
   typeof value === 'object' &&
   value !== null &&
   'preset' in value &&
   typeof value.preset === 'string' &&
   'elapsedTime' in value &&
-  typeof value.elapsedTime === 'number' &&
+  isValidDuration(value.elapsedTime) &&
   'status' in value &&
   isSessionStatus(value.status);
 
@@ -30,18 +51,29 @@ const parseSchema = (value: unknown): StorageSchema => {
     throw new Error('Invalid schema: value is not an object');
   }
 
-  if (!('sessions' in value)) {
-    throw new Error('Invalid schema: missing sessions key');
+  if ('currentSession' in value) {
+    if (!isStoredTimerSession(value.currentSession)) {
+      throw new Error('Invalid schema: currentSession is invalid');
+    }
+
+    return { currentSession: value.currentSession };
   }
 
-  const sessions = value.sessions;
-  if (!Array.isArray(sessions)) {
-    throw new Error('Invalid schema: sessions is not an array');
+  if ('sessions' in value && Array.isArray(value.sessions)) {
+    const legacySession = value.sessions.filter(isLegacyStoredTimerSession).at(-1);
+
+    if (legacySession) {
+      return {
+        currentSession: {
+          preset: legacySession.preset,
+          remainingSeconds: legacySession.elapsedTime,
+          status: legacySession.status,
+        },
+      };
+    }
   }
 
-  const validSessions = sessions.filter(isSession);
-
-  return { sessions: validSessions };
+  throw new Error('Invalid schema: missing currentSession key');
 };
 
 const storage = {
@@ -53,8 +85,8 @@ const storage = {
     try {
       if (!value) return null;
       const parsedValue = JSON.parse(value) as unknown;
-      const valitedSchema: StorageSchema = parseSchema(parsedValue);
-      return valitedSchema;
+      const validatedSchema: StorageSchema = parseSchema(parsedValue);
+      return validatedSchema;
     } catch (error) {
       console.error('Failed to parse timer state from localStorage:', error);
       return null;

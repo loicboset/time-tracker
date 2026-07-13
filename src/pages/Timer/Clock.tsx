@@ -1,10 +1,12 @@
 import { useTimerStore } from './store';
 
 const Clock = () => {
-  const timeRemaining = useTimerStore((state) => state.timeRemaining);
+  const remainingSeconds = useTimerStore(
+    (state) => state.currentSession.remainingSeconds,
+  );
 
-  const minutes = Math.floor(timeRemaining / 60);
-  const seconds = timeRemaining % 60;
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
   const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds
     .toString()
     .padStart(2, '0')}`;

@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { useTimerStore } from './store';
 
 const Controls = () => {
-  const isRunning = useTimerStore((state) => state.isRunning);
+  const isRunning = useTimerStore((state) => state.currentSession.status === 'running');
   const toggleRunning = useTimerStore((state) => state.toggleRunning);
   const stop = useTimerStore((state) => state.stop);
 

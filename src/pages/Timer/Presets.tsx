@@ -1,8 +1,9 @@
 import { Button } from '@/components/ui/button';
-import { PRESETS, useTimerStore } from './store';
+import { useTimerStore } from './store';
+import { PRESETS } from './timer';
 
 const Presets = () => {
-  const selectedPresetId = useTimerStore((state) => state.selectedPreset.id);
+  const selectedPresetId = useTimerStore((state) => state.currentSession.preset);
   const selectPreset = useTimerStore((state) => state.selectPreset);
 
   return (

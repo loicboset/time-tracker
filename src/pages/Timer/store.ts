@@ -1,78 +1,60 @@
 import { create } from 'zustand';
-
-export const PRESETS = [
-  {
-    id: 'focus',
-    label: 'Focus',
-    focusMinutes: 50,
-    breakMinutes: 10,
-  },
-  {
-    id: 'pomodoro',
-    label: 'Pomodoro',
-    focusMinutes: 25,
-    breakMinutes: 5,
-  },
-  {
-    id: 'adhd',
-    label: 'ADHD',
-    focusMinutes: 15,
-    breakMinutes: 3,
-  },
-] as const;
-
-export type Preset = (typeof PRESETS)[number];
+import {
+  createStoppedSession,
+  findPreset,
+  tickSession,
+  toggleStatus,
+  type PresetId,
+  type TimerSession,
+} from './timer';
+import { loadTimerSession, saveTimerSession } from './timerStorage';
 
 type TimerStore = {
-  selectedPreset: Preset;
-  timeRemaining: number;
-  isRunning: boolean;
-  selectPreset: (presetId: Preset['id']) => void;
+  currentSession: TimerSession;
+  selectPreset: (presetId: PresetId) => void;
   toggleRunning: () => void;
   tick: () => void;
   stop: () => void;
 };
 
-const initialPreset = PRESETS[2];
+export const useTimerStore = create<TimerStore>((set, get) => {
+  const commit = (session: TimerSession, persist = true) => {
+    set({ currentSession: session });
 
-export const useTimerStore = create<TimerStore>((set, get) => ({
-  selectedPreset: initialPreset,
-  timeRemaining: initialPreset.focusMinutes * 60,
-  isRunning: false,
-  selectPreset: (presetId) => {
-    const nextPreset = PRESETS.find((preset) => preset.id === presetId);
-
-    if (!nextPreset) {
-      return;
+    if (persist) {
+      saveTimerSession(session);
     }
+  };
 
-    set({
-      selectedPreset: nextPreset,
-      timeRemaining: nextPreset.focusMinutes * 60,
-      isRunning: false,
-    });
-  },
-  toggleRunning: () => set((state) => ({ isRunning: !state.isRunning })),
-  tick: () => {
-    const { isRunning, timeRemaining } = get();
+  return {
+    currentSession: loadTimerSession(),
+    selectPreset: (presetId) => {
+      commit(createStoppedSession(findPreset(presetId)));
+    },
+    toggleRunning: () => {
+      const currentSession = get().currentSession;
+      commit({
+        ...currentSession,
+        status: toggleStatus(currentSession.status),
+      });
+    },
+    tick: () => {
+      const currentSession = get().currentSession;
+      const nextSession = tickSession(currentSession);
 
-    if (!isRunning) {
-      return;
-    }
+      if (nextSession === currentSession) {
+        return;
+      }
 
-    if (timeRemaining <= 1) {
-      set({ timeRemaining: 0, isRunning: false });
-      return;
-    }
+      commit(nextSession, nextSession.remainingSeconds === 0);
+    },
+    stop: () => {
+      const preset = findPreset(get().currentSession.preset);
+      commit(createStoppedSession(preset));
+    },
+  };
+});
 
-    set({ timeRemaining: timeRemaining - 1 });
-  },
-  stop: () => {
-    const { selectedPreset } = get();
-
-    set({
-      isRunning: false,
-      timeRemaining: selectedPreset.focusMinutes * 60,
-    });
-  },
-}));
+export const saveTimerState = () => {
+  saveTimerSession(useTimerStore.getState().currentSession);
+};
