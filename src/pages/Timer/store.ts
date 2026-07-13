@@ -8,6 +8,7 @@ import {
   type TimerSession,
 } from './timer';
 import { loadTimerSession, saveTimerSession } from './timerStorage';
+import { recordTimerSession } from '@/lib/sessionHistory';
 
 type TimerStore = {
   currentSession: TimerSession;
@@ -49,7 +50,9 @@ export const useTimerStore = create<TimerStore>((set, get) => {
       commit(nextSession, nextSession.remainingSeconds === 0);
     },
     stop: () => {
-      const preset = findPreset(get().currentSession.preset);
+      const currentSession = get().currentSession;
+      const preset = findPreset(currentSession.preset);
+      recordTimerSession(currentSession);
       commit(createStoppedSession(preset));
     },
   };
