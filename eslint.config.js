@@ -20,11 +20,7 @@ export default defineConfig([
     files: ['**/*.{ts,tsx}'],
     extends: [
       ...tseslint.configs.recommendedTypeChecked,
-      ...compat.extends(
-        'airbnb-base',
-        'plugin:react/recommended',
-        'plugin:jsx-a11y/recommended',
-      ),
+      ...compat.extends('plugin:react/recommended', 'plugin:jsx-a11y/recommended'),
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],

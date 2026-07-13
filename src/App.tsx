@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
-import Header from './components/Header';
+import Header from './components/Header/index';
 import Timer from './pages/Timer/index';
 import Sessions from './pages/Sessions';
 
