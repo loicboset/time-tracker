@@ -5,6 +5,29 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>time-tracker</title>
+    <script>
+      (() => {
+        const themeStorageKey = 'theme';
+        const root = document.documentElement;
+
+        try {
+          const storedTheme = window.localStorage.getItem(themeStorageKey);
+          const theme =
+            storedTheme === 'light' || storedTheme === 'dark'
+              ? storedTheme
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+
+          root.classList.toggle('dark', theme === 'dark');
+          root.style.colorScheme = theme;
+        } catch {
+          const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          root.classList.toggle('dark', theme === 'dark');
+          root.style.colorScheme = theme;
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
