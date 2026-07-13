@@ -8,6 +8,10 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.pnp.*
+.yarn/*
+!.yarn/releases
+!.yarn/releases/**
 dist
 dist-ssr
 *.local

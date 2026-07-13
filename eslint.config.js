@@ -71,6 +71,8 @@ export default defineConfig([
       'import/prefer-default-export': 'off',
       'jsx-a11y/anchor-is-valid': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'no-unused-vars': 'off',
+      quotes: ['error', 'single', { avoidEscape: true }],
       'react/function-component-definition': [
         'error',
         {
