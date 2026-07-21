@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { useTimerStore } from './store';
-import { PRESETS } from './timer';
+import { PRESETS } from './preset';
+import { useTimerStore } from '../../stores/timerStore';
 
 const Presets = () => {
-  const selectedPresetId = useTimerStore((state) => state.currentSession.preset);
-  const selectPreset = useTimerStore((state) => state.selectPreset);
+  const selectedPreset = useTimerStore((state) => state.currentSession.preset);
+  const setPreset = useTimerStore((state) => state.setPreset);
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -13,8 +13,8 @@ const Presets = () => {
           key={preset.id}
           type="button"
           size="sm"
-          variant={selectedPresetId === preset.id ? 'default' : 'outline'}
-          onClick={() => selectPreset(preset.id)}
+          variant={selectedPreset === preset.id ? 'default' : 'outline'}
+          onClick={() => setPreset(preset.id)}
         >
           {preset.label}
         </Button>

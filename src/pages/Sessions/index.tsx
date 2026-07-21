@@ -4,12 +4,12 @@ import {
   CardContent,
   CardHeader,
 } from '@/components/ui/card';
+import timerStorage from '@/lib/localStorage';
 import {
   formatDuration,
-  getSessionHistory,
   groupSessionsByDay,
-} from '@/lib/sessionHistory';
-import { findPreset } from './Timer/timer';
+} from './utils';
+import { findPreset } from '../Timer/preset';
 
 const dayFormatter = new Intl.DateTimeFormat(undefined, {
   weekday: 'long',
@@ -24,7 +24,7 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 const Sessions = () => {
-  const days = groupSessionsByDay(getSessionHistory());
+  const days = groupSessionsByDay(timerStorage.getHistoricSessions());
 
   return (
     <div className="mx-auto w-full max-w-3xl py-4 md:py-8">
@@ -79,7 +79,7 @@ const Sessions = () => {
               >
                 {day.sessions.map((session) => (
                   <div
-                    key={session.id}
+                    key={`${session.startAt}-${session.endAt}`}
                     className="flex items-center justify-between gap-4 py-4"
                     role="listitem"
                   >
@@ -92,7 +92,8 @@ const Sessions = () => {
                           {findPreset(session.preset).label}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Completed at {timeFormatter.format(new Date(session.completedAt))}
+                          Completed at{' '}
+                          {timeFormatter.format(new Date(session.endAt))}
                         </p>
                       </div>
                     </div>

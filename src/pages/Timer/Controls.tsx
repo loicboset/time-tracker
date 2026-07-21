@@ -1,14 +1,15 @@
 import { Button } from '@/components/ui/button';
-import { useTimerStore } from './store';
+import { useTimerStore } from '../../stores/timerStore';
 
 const Controls = () => {
   const isRunning = useTimerStore((state) => state.currentSession.status === 'running');
-  const toggleRunning = useTimerStore((state) => state.toggleRunning);
+  const start = useTimerStore((state) => state.start);
+  const pause = useTimerStore((state) => state.pause);
   const stop = useTimerStore((state) => state.stop);
 
   return (
     <>
-      <Button type="button" className="flex-1" onClick={toggleRunning}>
+      <Button type="button" className="flex-1" onClick={isRunning ? pause : start}>
         {isRunning ? 'Pause' : 'Start'}
       </Button>
       <Button type="button" variant="outline" className="flex-1" onClick={stop}>
