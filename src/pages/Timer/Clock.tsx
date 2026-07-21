@@ -1,6 +1,8 @@
 import useTimerWorker from '@/hooks/useTimerWorker';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { useTimerStore } from '../../stores/timerStore';
+import { useEffect } from 'react';
+import { ringAlarm } from '@/lib/alarm';
 
 const Clock = () => {
   // STORE
@@ -17,6 +19,11 @@ const Clock = () => {
   const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds
     .toString()
     .padStart(2, '0')}`;
+
+  // EFFECTS
+  useEffect(() => {
+    if (remainingSeconds === 0) ringAlarm();
+  }, [remainingSeconds]);
 
   // HOOKS
   useTimerWorker({ isRunning, onTick: tick });
