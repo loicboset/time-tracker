@@ -99,6 +99,40 @@ describe('storage', () => {
     }
   });
 
+  it('resets and saves a timer stopped after the countdown reaches zero', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START_TIME);
+    useTimerStore.setState({ currentSession: defaultSession });
+
+    try {
+      useTimerStore.getState().start();
+      vi.setSystemTime(START_TIME.getTime() + 1_500_000);
+      useTimerStore.getState().tick();
+
+      expect(useTimerStore.getState().currentSession).toMatchObject({
+        status: 'stopped',
+        remainingSeconds: 0,
+        endAt: START_TIME.getTime() + 1_500_000,
+      });
+
+      vi.setSystemTime(START_TIME.getTime() + 1_505_000);
+      useTimerStore.getState().stop();
+
+      expect(useTimerStore.getState().currentSession).toEqual(defaultSession);
+      expect(storage.getHistoricSessions()).toEqual([
+        {
+          preset: 'pomodoro',
+          status: 'stopped',
+          startAt: START_TIME.getTime(),
+          endAt: START_TIME.getTime() + 1_500_000,
+          remainingSeconds: 0,
+        },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     {},
     { currentSession: null },

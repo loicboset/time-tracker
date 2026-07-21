@@ -89,15 +89,17 @@ export const useTimerStore = create<TimerStore>((set, get) => ({
   stop: () => {
     const currentSession = get().currentSession;
 
-    if (currentSession.status === 'stopped') return;
+    if (currentSession.status === 'stopped' && currentSession.startAt === 0) return;
 
     const stoppedAt = Date.now();
     const remainingSeconds = getRemainingSeconds(currentSession, stoppedAt);
+    const completedAt =
+      currentSession.status === 'stopped' ? currentSession.endAt : stoppedAt;
 
     const completedSession: TimerSession = {
       ...currentSession,
       status: 'stopped',
-      endAt: stoppedAt,
+      endAt: completedAt,
       remainingSeconds,
     };
 
@@ -127,7 +129,7 @@ export const useTimerStore = create<TimerStore>((set, get) => ({
         ...currentSession,
         remainingSeconds,
         status: remainingSeconds === 0 ? 'stopped' : currentSession.status,
-        endAt: remainingSeconds === 0 ? 0 : currentSession.endAt,
+        endAt: currentSession.endAt,
       },
     });
   },
